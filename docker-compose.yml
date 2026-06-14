@@ -1,0 +1,45 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////data/zoneview.db
+      - CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+      - PROVIDER=${PROVIDER:-}
+      - PROVIDER_API_KEY=${PROVIDER_API_KEY:-}
+      - PROVIDER_BASE_URL=${PROVIDER_BASE_URL:-}
+    volumes:
+      - zoneview-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # PostgreSQL migration path: uncomment, then set
+  # DATABASE_URL=postgresql+psycopg://zoneview:zoneview@db:5432/zoneview on the backend
+  # and add `psycopg[binary]` to backend/requirements.txt.
+  # db:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_USER: zoneview
+  #     POSTGRES_PASSWORD: zoneview
+  #     POSTGRES_DB: zoneview
+  #   volumes:
+  #     - pg-data:/var/lib/postgresql/data
+
+volumes:
+  zoneview-data:
+  # pg-data:
